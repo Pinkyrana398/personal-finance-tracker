@@ -1,6 +1,6 @@
 # 💰 Personal Finance Tracker
 
-A full-stack web application to track income and expenses, visualize spending patterns, and manage monthly budgets — built with Flask, PostgreSQL, and Chart.js.
+A full-stack web application to track income and expenses and visualize spending patterns — built with Flask, PostgreSQL, and Chart.js.
 
 ![Project Status](https://img.shields.io/badge/Status-Active-brightgreen)
 ![Python](https://img.shields.io/badge/Python-3.x-blue)
@@ -45,7 +45,7 @@ personal-finance-tracker/
 │   ├── requirements.txt        # Python dependencies
 │   └── routes/
 │       ├── auth_routes.py      # Register, Login, Logout APIs
-│       └── transaction_routes.py  # Transaction CRUD APIs
+│       └── transaction_routes.py  # Transaction, summary and chart APIs
 │
 ├── frontend/
 │   ├── index.html              # Login page
@@ -65,6 +65,7 @@ personal-finance-tracker/
 ├── database/
 │   └── schema.sql              # PostgreSQL table definitions
 │
+├── LICENSE
 └── README.md
 ```
 
