@@ -39,6 +39,7 @@ personal-finance-tracker/
 │
 ├── backend/
 │   ├── app.py                  # Flask app entry point
+│   ├── .env.example            # Template for environment settings
 │   ├── config.py               # Configuration and DB connection
 │   ├── extensions.py           # SQLAlchemy instance
 │   ├── requirements.txt        # Python dependencies
@@ -102,8 +103,14 @@ pip install -r requirements.txt
 
 ### 4. Configure environment
 
-Create `backend/config.py` with your PostgreSQL credentials.
-Refer to the config template in the Getting Started section above.
+Inside the `backend` folder, copy the example file:
+
+```bash
+copy .env.example .env       # Windows
+cp .env.example .env         # Mac/Linux
+```
+
+Then open `.env` and set your PostgreSQL password and a secret key.
 
 ### 5. Start the backend
 
