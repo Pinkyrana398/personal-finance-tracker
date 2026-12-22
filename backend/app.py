@@ -8,7 +8,7 @@ def create_app():
     app.config.from_object(Config)
 
     db.init_app(app)
-    CORS(app, supports_credentials=True, origins="*")
+    CORS(app, supports_credentials=True, origins=app.config["CORS_ORIGINS"])
 
     from routes.auth_routes import auth_bp
     from routes.transaction_routes import transaction_bp
@@ -19,4 +19,4 @@ def create_app():
 
 if __name__ == '__main__':
     app = create_app()
-    app.run(debug=True, port=5000)
+    app.run(debug=app.config["DEBUG"], port=5000)

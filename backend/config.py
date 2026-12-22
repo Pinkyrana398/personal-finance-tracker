@@ -21,6 +21,16 @@ def require_env(name):
 class Config:
     SECRET_KEY = require_env("SECRET_KEY")
 
+    # Off unless turned on in .env, because debug error pages expose code
+    DEBUG = os.getenv("FLASK_DEBUG", "0").strip().lower() in ("1", "true")
+
+    # Websites allowed to call this API (comma-separated in .env)
+    CORS_ORIGINS = [
+        origin.strip()
+        for origin in os.getenv("CORS_ORIGINS", "http://127.0.0.1:5500").split(",")
+        if origin.strip()
+    ]
+
     # URL.create safely handles special characters in the password
     SQLALCHEMY_DATABASE_URI = URL.create(
         "postgresql+psycopg2",

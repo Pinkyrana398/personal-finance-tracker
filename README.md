@@ -113,6 +113,9 @@ cp .env.example .env         # Mac/Linux
 
 Then open `.env` and set your PostgreSQL password and a secret key.
 
+- `CORS_ORIGINS` is the frontend address allowed to call the API. If Live Server uses a different port, change it here.
+- `FLASK_DEBUG` is `0` by default. Set it to `1` only while developing.
+
 ### 5. Start the backend
 
 ```bash
