@@ -1,9 +1,62 @@
+from datetime import date
+from decimal import Decimal, InvalidOperation
+
 from flask import Blueprint, request, jsonify, session
 from sqlalchemy import text
 
 from extensions import db
 
 transaction_bp = Blueprint('transactions', __name__)
+
+# Largest value that fits the DECIMAL(10, 2) column
+MAX_AMOUNT = Decimal('99999999.99')
+
+
+def validate_transaction(data):
+    """Check transaction input. Returns (clean_values, None) or (None, error_message)."""
+    if not isinstance(data, dict):
+        return None, 'Request body must be a JSON object'
+
+    if data.get('type') not in ('income', 'expense'):
+        return None, 'type must be income or expense'
+
+    category = data.get('category')
+    if not isinstance(category, str) or not category.strip():
+        return None, 'category is required'
+    category = category.strip()
+    if len(category) > 50:
+        return None, 'category must be 50 characters or less'
+
+    try:
+        # Decimal keeps money exact; float can introduce rounding errors
+        amount = Decimal(str(data.get('amount')))
+        if not amount.is_finite():
+            raise InvalidOperation
+        if amount > MAX_AMOUNT:
+            return None, f'amount must be {MAX_AMOUNT} or less'
+        amount = amount.quantize(Decimal('0.01'))
+    except InvalidOperation:
+        return None, 'amount must be a valid number'
+    if amount <= 0:
+        return None, 'amount must be greater than 0'
+
+    try:
+        transaction_date = date.fromisoformat(data.get('date'))
+    except (TypeError, ValueError):
+        return None, 'date must be a valid date (YYYY-MM-DD)'
+
+    note = data.get('note') or ''
+    if not isinstance(note, str):
+        return None, 'note must be text'
+
+    return {
+        'type': data['type'],
+        'category': category,
+        'amount': amount,
+        'note': note,
+        'date': transaction_date,
+    }, None
+
 
 def require_login():
     """Helper — returns user_id if logged in, else None"""
@@ -16,40 +69,20 @@ def add_transaction():
     if not user_id:
         return jsonify({'error': 'Unauthorized — please login'}), 401
 
-    data = request.get_json()
-    type_ = data.get('type')          # 'income' or 'expense'
-    category = data.get('category')
-    amount = data.get('amount')
-    note = data.get('note', '')
-    date = data.get('date')
+    values, error = validate_transaction(request.get_json(silent=True))
+    if error:
+        return jsonify({'error': error}), 400
 
-    if not all([type_, category, amount, date]):
-        return jsonify({'error': 'type, category, amount, and date are required'}), 400
+    with db.engine.connect() as conn:
+        result = conn.execute(text(
+            """INSERT INTO transactions (user_id, type, category, amount, note, date)
+               VALUES (:user_id, :type, :category, :amount, :note, :date)
+               RETURNING id"""
+        ), {"user_id": user_id, **values})
+        new_id = result.fetchone()[0]
+        conn.commit()
 
-    if type_ not in ['income', 'expense']:
-        return jsonify({'error': 'type must be income or expense'}), 400
-
-    try:
-        with db.engine.connect() as conn:
-            result = conn.execute(text(
-                """INSERT INTO transactions (user_id, type, category, amount, note, date)
-                   VALUES (:user_id, :type, :category, :amount, :note, :date)
-                   RETURNING id"""
-            ), {
-                "user_id": user_id,
-                "type": type_,
-                "category": category,
-                "amount": float(amount),
-                "note": note,
-                "date": date
-            })
-            new_id = result.fetchone()[0]
-            conn.commit()
-
-        return jsonify({'message': 'Transaction added successfully', 'id': new_id}), 201
-
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
+    return jsonify({'message': 'Transaction added successfully', 'id': new_id}), 201
 
 
 @transaction_bp.route('/transactions', methods=['GET'])
