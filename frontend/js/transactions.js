@@ -18,14 +18,28 @@ async function loadTransactions() {
     const row = document.createElement("tr");
     row.className = t.type === "income" ? "income-row" : "expense-row";
     const sign = t.type === "income" ? "+" : "-";
+    // Only fixed markup goes in innerHTML. Saved data is added with textContent
+    // below, so any HTML typed into a note is shown as text and never runs.
     row.innerHTML = `
-            <td>${t.date}</td>
-            <td><span class="badge badge-${t.type}">${t.type}</span></td>
-            <td>${t.category}</td>
-            <td class="${t.type}-amount">${sign}₹${t.amount.toFixed(2)}</td>
-            <td>${t.note || "—"}</td>
-            <td><button class="btn-delete" onclick="deleteTransaction(${t.id})">🗑️ Delete</button></td>
+            <td></td>
+            <td><span class="badge"></span></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td><button class="btn-delete">🗑️ Delete</button></td>
         `;
+    const [dateCell, typeCell, categoryCell, amountCell, noteCell] = row.cells;
+    dateCell.textContent = t.date;
+    const badge = typeCell.querySelector(".badge");
+    badge.classList.add(`badge-${t.type}`);
+    badge.textContent = t.type;
+    categoryCell.textContent = t.category;
+    amountCell.className = `${t.type}-amount`;
+    amountCell.textContent = `${sign}₹${t.amount.toFixed(2)}`;
+    noteCell.textContent = t.note || "—";
+    row
+      .querySelector(".btn-delete")
+      .addEventListener("click", () => deleteTransaction(t.id));
     tbody.appendChild(row);
   });
 }
